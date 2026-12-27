@@ -260,11 +260,15 @@ object Store {
             offer(now, origin, installed, known[name].orEmpty())?.takeIf { it.isUpdate && !now.settings.ignores(name, it.sign) }?.let { Update(installed, it) }
         }.sortedBy { it.installed.label.lowercase() }
         val states = now.settings.repos.associate { it.fingerprint to catalogue.state(it.fingerprint) }
-        val before = now.updates.size
         _state.update { it.copy(origins = origins, updates = updates, repos = states, loaded = true) }
         ready.complete(Unit)
-        if (before != updates.size) EscaleProvider.changed(app)
+        val news = now.settings.welcomed to updates.map { it.installed.name to it.offer.version }
+        if (news != told) EscaleProvider.changed(app)
+        told = news
     }
+
+    /** What Escale's widget was last told of. */
+    private var told: Pair<Boolean, List<Pair<String, String>>>? = null
 
     private fun offer(now: State, origin: Origin, installed: Installed, repos: Map<String, RepoApp>): Offer? = when (origin.kind) {
         Kind.Repo -> repos[origin.key]?.let { app -> Offers.of(now.settings.repos.first { it.fingerprint == origin.key }, app, installed, phone.device, installed.name in now.settings.betas) }
