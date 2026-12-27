@@ -74,6 +74,7 @@ class LinksTest {
         val release = links.newest(LinkApp("$address/downloads", Site.Page, steps = listOf("/v[0-9.]+/$")))!!
         assertEquals("1.10", release.version)
         assertEquals(listOf("app-1.10-arm64.apk", "app-1.10-x86.apk"), release.files.map { it.name })
+        assertTrue(release.files.all { it.url.startsWith("https://") }, "Also when the page says http")
         assertTrue(tokens.all { it == null }, "Only GitHub gets its token")
         assertFailsWith<Links.NoAppException> { links.newest(LinkApp("$address/downloads", Site.Page, steps = listOf("nothing"))) }
         assertNull(links.newest(LinkApp("$address/downloads", Site.Page)))
@@ -103,6 +104,7 @@ class LinksTest {
     @Test
     fun leavesOutSitesThatHandOutOthersApps() = runBlocking {
         assertTrue(assertFailsWith<Links.NoAppException> { links.look("https://www.apkmirror.com/apk/x") }.handedOn)
+        assertTrue(assertFailsWith<Links.NoAppException> { links.look("https://WWW.APKMirror.com/apk/x") }.handedOn)
         assertFailsWith<Links.NoAppException> { links.look("https://github.com/me") }
         Unit
     }

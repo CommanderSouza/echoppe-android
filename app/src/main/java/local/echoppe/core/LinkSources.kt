@@ -144,5 +144,5 @@ object LinkSources {
     }
 
     /** The part of an address that says whose it is, to compare sites. */
-    fun site(url: String): String = try { URI(url).host?.removePrefix("www.").orEmpty() } catch (_: Exception) { "" }
+    fun site(url: String): String = try { URI(url).host?.lowercase()?.removePrefix("www.").orEmpty() } catch (_: Exception) { "" }
 }

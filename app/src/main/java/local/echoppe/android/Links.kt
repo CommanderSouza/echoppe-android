@@ -76,7 +76,7 @@ internal class Links(private val http: Http, private val abis: List<String>, pri
             val sign = answer.header("ETag")?.trim('"') ?: answer.header("Last-Modified") ?: answer.header("Content-Length") ?: throw NoAppException()
             Release(sign, listOf(ReleaseFile(LinkSources.fileName(app.url), app.url, answer.header("Content-Length")?.toLongOrNull() ?: 0)), answer.headers.getDate("Last-Modified")?.time ?: 0)
         }
-    }?.let { it.copy(files = it.files.filter { file -> file.name.endsWith(".apk", true) }, notes = it.notes.take(6000)) }
+    }?.let { it.copy(files = it.files.filter { file -> file.name.endsWith(".apk", true) }.map { file -> file.copy(url = file.url.replaceFirst(Regex("^http://", RegexOption.IGNORE_CASE), "https://")) }, notes = it.notes.take(6000)) }
 
     private suspend fun ask(url: String): String {
         if (!url.startsWith("$GITHUB/")) return http.text(url) // with the slash: api.github.com.example.org is someone else
