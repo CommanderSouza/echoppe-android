@@ -4,6 +4,10 @@ import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
 import local.echoppe.core.LinkApp
 import local.echoppe.core.Site
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -73,6 +77,19 @@ class LinksTest {
         assertTrue(tokens.all { it == null }, "Only GitHub gets its token")
         assertFailsWith<Links.NoAppException> { links.newest(LinkApp("$address/downloads", Site.Page, steps = listOf("nothing"))) }
         assertNull(links.newest(LinkApp("$address/downloads", Site.Page)))
+    }
+
+    @Test
+    fun gitHubsTokenGoesToNobodyElse() = runBlocking {
+        val seen = mutableListOf<Pair<String, String?>>()
+        val http = Http(OkHttpClient.Builder().addInterceptor { chain ->
+            seen += chain.request().url.host to chain.request().header("Authorization")
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK").body("".toResponseBody()).build()
+        }.build())
+        val links = Links(http, listOf("arm64-v8a")) { "secret" }
+        links.newest(LinkApp("https://api.github.com.example.org/apps", Site.Page))
+        links.newest(LinkApp("https://api.github.com@example.org/apps", Site.Page))
+        assertEquals(listOf<Pair<String, String?>>("api.github.com.example.org" to null, "example.org" to null), seen)
     }
 
     @Test

@@ -79,7 +79,7 @@ internal class Links(private val http: Http, private val abis: List<String>, pri
     }?.let { it.copy(files = it.files.filter { file -> file.name.endsWith(".apk", true) }, notes = it.notes.take(6000)) }
 
     private suspend fun ask(url: String): String {
-        if (!url.startsWith(GITHUB)) return http.text(url)
+        if (!url.startsWith("$GITHUB/")) return http.text(url) // with the slash: api.github.com.example.org is someone else
         val headers = mapOf("Accept" to "application/vnd.github+json") + token()?.let { mapOf("Authorization" to "Bearer $it") }.orEmpty()
         return http.text(api + url.removePrefix(GITHUB), headers)
     }
