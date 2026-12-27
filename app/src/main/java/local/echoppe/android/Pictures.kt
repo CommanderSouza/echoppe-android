@@ -38,7 +38,7 @@ internal object Pictures {
     suspend fun load(context: Context, picture: Picture, size: Int): ImageBitmap? = kept["${picture.url}@$size"] ?: few.withPermit {
         try {
             val bytes = http(context.applicationContext).get(picture.url, picture.headers) { answer ->
-                if (answer.body.contentLength() > LIMIT) throw IOException("Too large") else answer.body.bytes()
+                if (answer.body.source().request(LIMIT + 1)) throw IOException("Too large") else answer.body.bytes()
             }
             withContext(Dispatchers.Default) {
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

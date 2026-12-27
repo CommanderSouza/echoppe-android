@@ -15,6 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.IOException
 import java.net.InetSocketAddress
 import java.security.KeyStore
 import java.security.MessageDigest
@@ -206,6 +207,26 @@ class RepositoriesTest {
         assertEquals("/org.c/pt-BR/phoneScreenshots/1.png", app.metadata.screenshots["phone"]?.get("pt-BR")?.single()?.name)
         assertEquals("android.permission.INTERNET", version.manifest.usesPermission.single().name)
         assertEquals("Plain", catalogue.latest(listOf(fingerprint)).single().name)
+    }
+
+    @Test
+    fun aRepositoryThatDescribesItselfWronglyGetsNotIn() = runBlocking {
+        put(100, """{"repo":{"name":"no map"},"packages":{}}""")
+        assertFailsWith<IOException> { repositories.update(repo) }
+        assertEquals(0, catalogue.state(fingerprint).timestamp)
+        files.clear()
+        files["/fdroid/repo/index-v1.jar"] = signed("index-v1.json", """{"repo":{"timestamp":5,"name":["no text"]}}""")
+        assertFailsWith<IOException> { repositories.look(RepoLink(address)) { it } }
+        Unit
+    }
+
+    @Test
+    fun readsNoEndlessIndex() = runBlocking {
+        files["/fdroid/repo/entry.jar"] = ByteArray(2 shl 20)
+        assertFailsWith<WrongFileException> { repositories.update(repo) }
+        files["/fdroid/repo/entry.jar"] = signed("entry.json", " ".repeat(2 shl 20))
+        assertFailsWith<WrongFileException> { repositories.update(repo) }
+        Unit
     }
 
     @Test

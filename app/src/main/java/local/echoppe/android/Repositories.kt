@@ -76,16 +76,16 @@ internal class Repositories(
         val headers = headers(repo) + if (etag != null) mapOf("If-None-Match" to etag) else emptyMap()
         try {
             try {
-                val got = http.file("${repo.address}/entry.jar", file, headers, size = 1 shl 20)
+                val got = http.file("${repo.address}/entry.jar", file, headers, limit = ENTRY)
                 if (!got.changed) return null
-                val read = SignedJar.read(file, "entry.json", fingerprint)
+                val read = SignedJar.read(file, "entry.json", fingerprint, ENTRY)
                 return Index.New(parse { json.decodeFromString<Entry>(read.text) }, read.fingerprint) to got.etag
             } catch (e: HttpException) {
                 if (e.status != 404) throw e
             }
-            val got = http.file("${repo.address}/index-v1.jar", file, headers)
+            val got = http.file("${repo.address}/index-v1.jar", file, headers, limit = OLD)
             if (!got.changed) return null
-            val read = SignedJar.read(file, "index-v1.json", fingerprint, strong = false)
+            val read = SignedJar.read(file, "index-v1.json", fingerprint, OLD, strong = false)
             return Index.Old(parse { OldIndex.convert(read.text) }, read.fingerprint) to got.etag
         } finally {
             file.delete()
@@ -150,13 +150,19 @@ internal class Repositories(
         for (address in addresses) {
             try {
                 // Only the repository itself gets to know the password.
-                http.file(address + file.name.encoded(), to, if (address == repo.address) headers(repo) else emptyMap(), file.sha256, file.size, onProgress)
+                http.file(address + file.name.encoded(), to, if (address == repo.address) headers(repo) else emptyMap(), file.sha256, file.size, onProgress = onProgress)
                 return
             } catch (e: IOException) {
                 if (first == null) first = e
             }
         }
         throw first!!
+    }
+
+    private companion object {
+        /** What entry.jar and the old index may measure, packed and unpacked. Their signature is only known at the end. */
+        const val ENTRY = 1L shl 20
+        const val OLD = 64L shl 20
     }
 }
 

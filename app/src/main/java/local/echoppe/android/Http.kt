@@ -64,9 +64,9 @@ internal class Http(val client: OkHttpClient = OkHttpClient.Builder().connectTim
 
     /**
      * Fetches a file, and only keeps it when it has the [sha256] that was announced, if one was. [onProgress] gets the bytes so far
-     * and all of them, 0 if unknown. Answers with the hash, and the ETag of the answer.
+     * and all of them, 0 if unknown. Nothing longer than [limit] is read. Answers with the hash, and the ETag of the answer.
      */
-    suspend fun file(url: String, to: File, headers: Map<String, String> = emptyMap(), sha256: String = "", size: Long = 0, onProgress: (Long, Long) -> Unit = { _, _ -> }): Fetched {
+    suspend fun file(url: String, to: File, headers: Map<String, String> = emptyMap(), sha256: String = "", size: Long = 0, limit: Long = Long.MAX_VALUE, onProgress: (Long, Long) -> Unit = { _, _ -> }): Fetched {
         try {
             return get(url, headers) { answer ->
                 if (answer.code == 304) return@get Fetched("", null, changed = false)
@@ -83,7 +83,7 @@ internal class Http(val client: OkHttpClient = OkHttpClient.Builder().connectTim
                             out.write(buffer, 0, count)
                             done += count
                             // No honest server sends more than it said, and the disk is not endless.
-                            if (sha256.isNotEmpty() && size > 0 && done > size) throw WrongFileException("Longer than announced")
+                            if (done > limit || sha256.isNotEmpty() && size > 0 && done > size) throw WrongFileException("Longer than announced")
                             onProgress(done, all)
                         }
                     }

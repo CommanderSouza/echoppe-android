@@ -12,8 +12,8 @@ internal object SignedJar {
     /** Signed by nobody, by somebody else, or not in the way that F-Droid does. */
     class BadSignatureException(message: String) : IOException(message)
 
-    /** [strong] refuses the weak hashes that Java let pass for long. The old index of small repositories may still have them. */
-    fun read(file: File, entry: String, expected: String?, strong: Boolean = true): Read = try {
+    /** Reads no more than [limit]. [strong] refuses the weak hashes that Java let pass for long. The old index of small repositories may still have them. */
+    fun read(file: File, entry: String, expected: String?, limit: Long = 1L shl 20, strong: Boolean = true): Read = try {
         JarFile(file, true).use { jar ->
             val one = jar.getJarEntry(entry) ?: throw BadSignatureException("No $entry")
             if (strong) {
@@ -21,7 +21,7 @@ internal object SignedJar {
                 if (names.none { it.startsWith("SHA-256-DIGEST") || it.startsWith("SHA-384-DIGEST") || it.startsWith("SHA-512-DIGEST") }) throw BadSignatureException("Weak hash")
             }
             // The signature is checked while reading, and known at the end.
-            val text = jar.getInputStream(one).use { it.readBytes() }.decodeToString()
+            val text = jar.getInputStream(one).use { it.readNBytes(limit.toInt() + 1) }.also { if (it.size > limit) throw WrongFileException("Too long an index") }.decodeToString()
             val certificate = one.codeSigners?.singleOrNull()?.signerCertPath?.certificates?.singleOrNull() ?: throw BadSignatureException("Not signed by one")
             val fingerprint = MessageDigest.getInstance("SHA-256").digest(certificate.encoded).hex()
             if (expected != null && fingerprint != expected) throw BadSignatureException("Signed by $fingerprint")
