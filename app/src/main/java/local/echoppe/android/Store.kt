@@ -248,7 +248,8 @@ object Store {
         changes.trySend(Unit)
     }
 
-    /** Works out where every app is followed and what is newer there. */
+    /** Works out where every app is followed and what is newer there. One at a time, or an older answer could come last. */
+    @Synchronized
     private fun weigh() {
         val now = state.value
         val repos = now.settings.repos.filter { it.enabled }
@@ -305,6 +306,7 @@ object Store {
                     }
                 }
                 found { it.copy(checked = System.currentTimeMillis()) }
+                withContext(Dispatchers.IO) { weigh() } // whoever waited for this wants the list
             } finally {
                 _state.update { it.copy(checking = false) }
             }

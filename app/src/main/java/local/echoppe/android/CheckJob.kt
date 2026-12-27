@@ -17,7 +17,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import local.echoppe.core.Settings
 import local.echoppe.core.Versions
@@ -31,7 +30,6 @@ class CheckJob : JobService() {
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Default).also { own ->
             own.launch {
                 Store.check()
-                delay(1000) // for the list to be worked out
                 val found = Store.state.value
                 val installed = if (found.settings.automatic && found.access == Access.Ready) {
                     // Only what is newer for sure, from the source that is already followed
