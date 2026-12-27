@@ -27,7 +27,7 @@ internal class Phone(private val context: Context) {
     val locale: Locale get() = context.resources.configuration.locales[0]
 
     /** What the user installed or updated. This store is among them. */
-    fun apps(): List<Installed> = packages.getInstalledPackages(FLAGS).mapNotNull { read(it) }.filterNot { it.system }
+    fun apps(): List<Installed> = packages.getInstalledPackages(FLAGS).filterNot { it.applicationInfo?.isSystem == true }.mapNotNull(::read)
 
     fun app(name: String): Installed? = try {
         read(packages.getPackageInfo(name, FLAGS))
@@ -40,9 +40,11 @@ internal class Phone(private val context: Context) {
         if (app.flags and ApplicationInfo.FLAG_INSTALLED == 0) return null
         return Installed(
             info.packageName, app.loadLabel(packages).toString(), info.versionName.orEmpty(), info.longVersionCode, signers(info),
-            installer(info.packageName), system = app.flags and ApplicationInfo.FLAG_SYSTEM != 0 && app.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP == 0,
+            installer(info.packageName), system = app.isSystem,
         )
     }
+
+    private val ApplicationInfo.isSystem get() = flags and ApplicationInfo.FLAG_SYSTEM != 0 && flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP == 0
 
     private fun installer(name: String): String? = try {
         packages.getInstallSourceInfo(name).installingPackageName

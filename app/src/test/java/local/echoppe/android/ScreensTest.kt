@@ -68,19 +68,19 @@ class ScreensTest(private val dark: Boolean, private val corner: Int) {
     private val installed = listOf(app("atlas", "Atlas Maps", "4.2.0"), app("carnet", "Carnet", "1.8"), app("radio", "Radio", "2.0"), app("mystery", "Mystery", "0.3"))
     private val state = State(
         Settings(repos = KnownRepos.all.take(2), links = listOf(link), play = true, welcomed = true),
-        Found(mapOf(link.url to LinkState(Release("v1.9.1", listOf(ReleaseFile("carnet.apk", "https://x/carnet.apk", 5_300_000)), 1_766_000_000_000, "## New\n- Faster search\n- [Docs](https://example.org)"), 1)), emptyMap(), 1_767_000_000_000),
+        Found(mapOf(link.url to LinkState(Release("v1.9.1", listOf(ReleaseFile("carnet.apk", "https://x/carnet.apk", 5_300_000)), 1_766_000_000_000, "## New\n- Faster search\n- [Docs](https://example.org)"), 1)), emptyMap(), 1_767_000_000_000, mapOf(izzy.key to "The server cannot be reached")),
         installed.associateBy { it.name }, mapOf("org.atlas" to fdroid, "org.carnet" to Origin(Kind.Link, link.url), "org.radio" to Origin.Play),
         listOf(
             Update(installed[0], Offer(fdroid, "4.3.1", 12, 48_000_000, 1_766_500_000_000)), Update(installed[1], Offer(Origin(Kind.Link, link.url), "v1.9.1", null, 5_300_000)),
             Update(installed[2], Offer(Origin.Play, "2.1", 12, 9_000_000)),
         ),
         mapOf("org.atlas" to Work.Loading(20_000_000, 48_000_000)), mapOf("org.radio" to reason(RefusedException(local.echoppe.core.Refusal.OtherSigner))),
-        mapOf(KnownRepos.fdroid.fingerprint to RepoState(1, checked = System.currentTimeMillis() - 7_200_000, apps = 4123)), mapOf(izzy.key to "The server cannot be reached"), access = Access.Ready, loaded = true,
+        mapOf(KnownRepos.fdroid.fingerprint to RepoState(1, checked = System.currentTimeMillis() - 7_200_000, apps = 4123)), access = Access.Ready, loaded = true,
     )
 
     @Test fun updates() = shoot("updates") { MainList(state, null, emptyList()) }
 
-    @Test fun updatesWithoutShizuku() = shoot("updates_none", { view = 0 }) { MainList(state.copy(updates = emptyList(), silent = emptyMap(), access = Access.NotRunning), null, emptyList()) }
+    @Test fun updatesWithoutShizuku() = shoot("updates_none", { view = 0 }) { MainList(state.copy(updates = emptyList(), found = state.found.copy(silent = emptyMap()), access = Access.NotRunning), null, emptyList()) }
 
     @Test fun installedApps() = shoot("installed", { view = 1 }) { MainList(state, null, emptyList()) }
 

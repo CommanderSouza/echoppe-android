@@ -61,7 +61,11 @@ import java.io.IOException
 
 /** What the sources said last. It can all be asked again, but then the store would open empty. */
 @Serializable
-data class Found(val links: Map<String, LinkState> = emptyMap(), val play: Map<String, PlayApp> = emptyMap(), val checked: Long = 0)
+data class Found(
+    val links: Map<String, LinkState> = emptyMap(), val play: Map<String, PlayApp> = emptyMap(), val checked: Long = 0,
+    /** Sources that did not answer the last time, and why: fingerprints, links and [State.PLAY]. */
+    val silent: Map<String, String> = emptyMap(),
+)
 
 /** A newer version of an installed app, from the source it is followed at. */
 data class Update(val installed: Installed, val offer: Offer)
@@ -88,14 +92,15 @@ data class State(
     /** Why an app did not get onto the phone, by the same. */
     val failures: Map<String, String> = emptyMap(),
     val repos: Map<String, RepoState> = emptyMap(),
-    /** Sources that did not answer: fingerprints, links and [PLAY]. */
-    val silent: Map<String, String> = emptyMap(),
     val checking: Boolean = false,
     val access: Access = Access.NotInstalled,
     val ask: Ask? = null,
     /** The phone and the catalogue were read. */
     val loaded: Boolean = false,
 ) {
+    /** The same, without sources that are gone or off. */
+    val silent get() = found.silent.filterKeys { key -> if (key == PLAY) settings.play else settings.repos.any { it.fingerprint == key && it.enabled } || settings.links.any { it.url == key } }
+
     fun name(origin: Origin): String = when (origin.kind) {
         Kind.Repo -> settings.repos.firstOrNull { it.fingerprint == origin.key }?.let { it.name.ifEmpty { it.address.substringAfter("://").substringBefore('/') } } ?: "Unknown repository"
         Kind.Link -> origin.key.substringAfter("://").substringBefore('/').removePrefix("www.").let { SITES[it] ?: it }
@@ -164,6 +169,7 @@ object Store {
         scope.launch(Dispatchers.IO) {
             installer.clean()
             _state.update { it.copy(settings = read(SETTINGS) ?: Settings(), found = read(FOUND) ?: Found()) }
+            state.value.settings.let { if (it.welcomed) CheckJob.scheduleIfMissing(app, it) }
             phoneChanged()
             for (change in changes) weigh()
         }
@@ -337,10 +343,10 @@ object Store {
     private suspend fun telling(source: String, ask: suspend () -> Unit) {
         try {
             ask()
-            _state.update { it.copy(silent = it.silent - source) }
+            if (source in state.value.found.silent) found { it.copy(silent = it.silent - source) }
         } catch (e: IOException) {
             Log.w("Store", "$source did not answer", e)
-            _state.update { it.copy(silent = it.silent + (source to reason(e))) }
+            found { it.copy(silent = it.silent + (source to reason(e))) }
         }
     }
 
@@ -371,9 +377,9 @@ object Store {
         if (!now.settings.play) return@flow
         try {
             for (found in play.search(query)) add(Hit(found.packageName, found.packageName, found.name, found.developer.ifEmpty { found.summary }, found.icon?.let { Picture(it) }, listOf(Origin.Play)))
-            _state.update { it.copy(silent = it.silent - State.PLAY) }
+            if (State.PLAY in state.value.found.silent) found { it.copy(silent = it.silent - State.PLAY) }
         } catch (e: IOException) {
-            _state.update { it.copy(silent = it.silent + (State.PLAY to reason(e))) }
+            found { it.copy(silent = it.silent + (State.PLAY to reason(e))) }
         }
         emit(sorted() to false)
     }.flowOn(Dispatchers.IO)

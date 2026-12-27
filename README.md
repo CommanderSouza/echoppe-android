@@ -4,6 +4,8 @@
 and [Obtainium](https://github.com/ImranR98/Obtainium). On the phone it is simply called *Store*. *Échoppe* is French for
 a small shop, which is what the icon shows.
 
+<img src="docs/screenshot.png" alt="Échoppe: the updates, an app and its sources" width="720">
+
 ## Features
 
 - **F-Droid repositories**, as many as you like: F-Droid, IzzyOnDroid, microG and others with a tap, any other by its

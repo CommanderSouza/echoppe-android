@@ -119,7 +119,7 @@ private fun LazyListScope.updates(state: State, nav: Nav, install: Install) {
     }
     if (state.updates.isEmpty()) {
         item {
-            Empty(R.drawable.sym_check_circle, if (state.found.checked == 0L) "The sources were not asked yet." else "Everything is up to date. Last looked ${ago(state.found.checked)}.") {
+            Empty(R.drawable.sym_check_circle, if (state.found.checked == 0L) "The sources were not asked yet." else "${if (silent.isEmpty()) "Everything is up to date." else "The sources that answered have no updates."} Last looked ${ago(state.found.checked)}.") {
                 Act(if (state.checking) "Looking" else "Look now", R.drawable.sym_refresh, enabled = !state.checking, onClick = Store::checkNow)
             }
         }
@@ -264,6 +264,7 @@ fun rememberInstall(state: State): Install {
             text = { Text("${state.access.text}\n\nAndroid's own dialog works without it, and asks at every app. It may first want you to allow installing from this store.") },
             confirmButton = {
                 if (state.access != Access.NotInstalled) TextButton({ waiting = null; openShizuku(context, state.access) }) { Text(if (state.access == Access.NotAllowed) "Allow Shizuku" else "Open Shizuku") }
+                else TextButton({ waiting = null }) { Text("Cancel") }
             },
             dismissButton = { TextButton({ waiting = null; block(Way.Dialog) }) { Text("Android's dialog") } },
         )

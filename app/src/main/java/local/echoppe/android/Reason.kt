@@ -27,7 +27,7 @@ fun reason(e: Throwable): String = when (e) {
     }
     is InstallException -> installer(e.message.orEmpty())
     is java.net.UnknownHostException, is java.net.ConnectException, is java.net.SocketTimeoutException, is java.net.NoRouteToHostException -> "The server cannot be reached"
-    is javax.net.ssl.SSLException -> "The connection is not secure: ${e.message}"
+    is javax.net.ssl.SSLException -> "The connection is not secure, so the store did not use it"
     is IOException -> "The connection was cut"
     else -> e.message ?: e.javaClass.simpleName
 }
