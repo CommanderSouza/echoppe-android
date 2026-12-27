@@ -50,7 +50,7 @@ internal class Repositories(
                         Found(named, "", null, link.fingerprint != null)
                     }
                     is Index.Old -> {
-                        val info = json.decodeFromJsonElement(RepoInfo.serializer(), index.content.repo)
+                        val info = parse { json.decodeFromJsonElement(RepoInfo.serializer(), index.content.repo) }
                         Found(repo.copy(fingerprint = index.fingerprint, name = info.name.forUser(languages()).orEmpty()), info.description.forUser(languages()).orEmpty(), index.content.apps.size, link.fingerprint != null)
                     }
                 }

@@ -122,6 +122,8 @@ internal class Catalogue(context: Context, name: String? = "store.db") : SQLiteO
                     if (whole is JsonObject) db.put(repo, name, trimmed(whole, languages), languages)
                 }
             }
+            // Read again at every start, so what cannot be read must not get in
+            try { json.decodeFromJsonElement(RepoInfo.serializer(), info) } catch (e: IllegalArgumentException) { throw IOException(e) }
             db.insertWithOnConflict("repo", null, ContentValues().apply {
                 put("id", repo)
                 put("timestamp", timestamp)
