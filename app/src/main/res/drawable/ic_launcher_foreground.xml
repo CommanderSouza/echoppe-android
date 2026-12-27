@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A small shop: a striped awning over a counter with a door and a window. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M34,50h40v21a4,4 0,0 1,-4 4h-32a4,4 0,0 1,-4 -4z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="50" android:endX="54" android:endY="75">
+                <item android:offset="0" android:color="#FFFFE9C9" />
+                <item android:offset="1" android:color="#FFF3C98E" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#5A2A1E" android:pathData="M58,57h10a1.5,1.5 0,0 1,1.5 1.5v16.5h-13v-16.5a1.5,1.5 0,0 1,1.5 -1.5z" />
+    <path android:fillColor="#7FC4C9" android:pathData="M40,57h11a1.5,1.5 0,0 1,1.5 1.5v7a1.5,1.5 0,0 1,-1.5 1.5h-11a1.5,1.5 0,0 1,-1.5 -1.5v-7a1.5,1.5 0,0 1,1.5 -1.5z" />
+    <path android:fillColor="#FFD27A" android:pathData="M59,66.5a1.3,1.3 0,1 1,2.6 0a1.3,1.3 0,1 1,-2.6 0" />
+    <path android:fillColor="#E4573D" android:pathData="M37,33h34a3,3 0,0 1,2.8 2l3.7,10.5h-47l3.7,-10.5a3,3 0,0 1,2.8 -2z" />
+    <path android:fillColor="#FFF6EA" android:pathData="M43.2,33h7.2l-1.1,12.5h-9.4zM57.6,33h7.2l3.3,12.5h-9.4z" />
+    <path android:fillColor="#E4573D" android:pathData="M30.5,45.5h9.4v3.5a4.7,4.7 0,0 1,-9.4 0zM49.3,45.5h9.4v3.5a4.7,4.7 0,0 1,-9.4 0zM68.1,45.5h9.4v3.5a4.7,4.7 0,0 1,-9.4 0z" />
+    <path android:fillColor="#FFF6EA" android:pathData="M39.9,45.5h9.4v3.5a4.7,4.7 0,0 1,-9.4 0zM58.7,45.5h9.4v3.5a4.7,4.7 0,0 1,-9.4 0z" />
+</vector>
