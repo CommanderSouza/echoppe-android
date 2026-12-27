@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.ConnectivityManager
 import android.util.AtomicFile
 import android.util.Log
 import kotlinx.coroutines.CancellationException
@@ -321,12 +322,14 @@ object Store {
         scope.launch { check() }
     }
 
-    /** Asks when nobody has for some hours, as after a phone that was off. */
+    /** Asks when nobody has for some hours, as after a phone that was off. With "Only on Wi-Fi", not on a network that costs. */
     fun checkIfOld() {
         scope.launch {
             ready.await()
-            val hours = state.value.settings.hours
-            if (state.value.settings.welcomed && hours > 0 && System.currentTimeMillis() - state.value.found.checked > hours * 3_600_000L) check()
+            val settings = state.value.settings
+            if (!settings.welcomed || settings.hours <= 0 || System.currentTimeMillis() - state.value.found.checked <= settings.hours * 3_600_000L) return@launch
+            if (settings.unmetered && app.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered) return@launch
+            check()
         }
     }
 
