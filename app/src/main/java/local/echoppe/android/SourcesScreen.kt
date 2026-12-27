@@ -171,7 +171,7 @@ private fun AddDialog(onDismiss: () -> Unit) {
 
 /** Looks behind every address that was asked for, one after the other, and adds what the user says yes to. */
 @Composable
-fun Adding() {
+fun Adding(state: State) {
     val nav = LocalNav.current
     val asked = nav.adding.firstOrNull() ?: return
     var repo by remember(asked) { mutableStateOf<Repositories.Found?>(null) }
@@ -194,7 +194,7 @@ fun Adding() {
     val found = repo
     val app = link
     when {
-        found != null -> RepositoryDialog(found, ::done)
+        found != null -> RepositoryDialog(found, state.settings.repos.firstOrNull { it.fingerprint == found.repo.fingerprint }, ::done)
         app != null -> AlertDialog(
             ::done,
             title = { Text("Follow ${app.label}?") },
@@ -212,19 +212,21 @@ fun Adding() {
     }
 }
 
+/** [known] is the same repository when it is here already: then its address changes, which a link must not do unseen. */
 @Composable
-internal fun RepositoryDialog(found: Repositories.Found, onDone: () -> Unit) = AlertDialog(
+internal fun RepositoryDialog(found: Repositories.Found, known: Repo?, onDone: () -> Unit) = AlertDialog(
     onDone,
-    title = { Text("Add ${found.repo.name}?") },
+    title = { Text(if (known == null) "Add ${found.repo.name}?" else "Change ${known.name}?") },
     text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
+            if (known != null) Text("This repository is already here, at ${known.address.substringAfter("://")}. The store would ask this address from now on, with the login of the link if it has one:", Modifier.padding(bottom = 12.dp))
             Text(joined(found.repo.address.substringAfter("://"), found.apps?.let { "$it apps" }))
             if (found.description.isNotEmpty()) Text(found.description, Modifier.padding(top = 12.dp), maxLines = 6)
             Text(if (found.vouched) "It is signed as the link said:" else "The link did not say who signs this repository. Compare this with the fingerprint on its own site:", Modifier.padding(top = 12.dp))
             Fingerprint(found.repo.fingerprint)
         }
     },
-    confirmButton = { TextButton({ onDone(); Store.add(found.repo) }) { Text("Add") } },
+    confirmButton = { TextButton({ onDone(); Store.add(if (known == null) found.repo else found.repo.copy(name = known.name)) }) { Text(if (known == null) "Add" else "Change") } },
     dismissButton = { TextButton(onDone) { Text("Cancel") } },
 )
 

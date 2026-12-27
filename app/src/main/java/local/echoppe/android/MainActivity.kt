@@ -166,7 +166,7 @@ private fun Root(asked: SnapshotStateList<Asked?>) {
                     Screen.Settings -> SettingsScreen(state)
                 }
             }
-            Adding()
+            Adding(state)
             state.ask?.let { AskFile(it) }
         }
     }
