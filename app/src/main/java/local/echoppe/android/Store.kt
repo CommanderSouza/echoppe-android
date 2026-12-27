@@ -444,11 +444,16 @@ object Store {
 
     fun cancel(key: String) = synchronized(works) { works[key]?.cancel() }
 
-    /** Installs [updates], this store itself last, as it closes for that. */
+    /** Installs [updates], this store itself last, as it closes for that. They stop when the caller does. */
     suspend fun update(updates: List<Update>, way: Way) {
         val (own, others) = updates.partition { it.installed.name == app.packageName }
-        others.map { install(it.installed.name, it.offer.origin, way) }.joinAll()
-        own.forEach { install(it.installed.name, it.offer.origin, way).join() }
+        try {
+            others.map { install(it.installed.name, it.offer.origin, way) }.joinAll()
+            own.forEach { install(it.installed.name, it.offer.origin, way).join() }
+        } catch (e: CancellationException) {
+            updates.forEach { cancel(it.installed.name) }
+            throw e
+        }
     }
 
     fun updateAll(way: Way) {
