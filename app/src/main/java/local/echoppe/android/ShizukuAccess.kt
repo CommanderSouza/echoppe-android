@@ -8,6 +8,7 @@ import android.os.IBinder
 import android.util.Log
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -64,6 +65,7 @@ internal class ShizukuAccess(private val context: Context) {
         try {
             connect().action()
         } catch (e: Exception) {
+            ensureActive() // stopped from here, which is no error
             Log.w("Shizuku", "Shizuku did not answer", e)
             e.message ?: e.javaClass.simpleName
         }
